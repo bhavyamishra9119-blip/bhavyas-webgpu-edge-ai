@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bhavya's WebGPU Edge AI · 100% In-Browser Offline AI Runner</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=20260826_V600"><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20260826_V600">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="manifest" href="/manifest.json">
+</head>
+<body class="theme-webgpu">
+  <!-- 3D WebGL Canvas Layer -->
+  <canvas id="webgl-canvas"></canvas>
+  <div class="cyber-scanlines"></div>
+  <div class="cyber-glow-orb orb-1"></div>
+  <div class="cyber-glow-orb orb-2"></div>
+  <div class="webgpu-container">
+    <!-- Header -->
+    <header class="gpu-header">
+      <div class="brand">
+        <div class="brand-icon"><img src="logo-3d.png?v=20260826_V600" class="brand-3d-logo-img" alt="Logo"></div>
+        <div>
+          <h2>BHAVYA'S WEBGPU EDGE AI</h2>
+          <span class="sub-badge">100% CLIENT-SIDE IN-BROWSER INFERENCE</span>
+        </div>
+      </div>
+      <div class="header-links">
+        <a href="https://bhavyas-synapse.vercel.app" class="hdr-link" target="_blank">🧠 Synapse Memory</a>
+        <a href="https://bhavyas-ai-hub.vercel.app" class="hdr-link" target="_blank">🌐 Master Hub</a>
+      </div>
+    </header>
+
+    <!-- GPU Hardware Telemetry -->
+    <section class="telemetry-bar">
+      <div class="tele-item">
+        <span class="tele-label">WEBGPU STATUS:</span>
+        <span class="tele-val active" id="gpuStatusVal">INITIALIZING GPU...</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">DEVICE ADAPTER:</span>
+        <span class="tele-val" id="gpuAdapterVal">Detecting Hardware...</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">PRIVACY MODE:</span>
+        <span class="tele-val highlight">100% Offline (Zero Network)</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">ESTIMATED SPEED:</span>
+        <span class="tele-val" id="gpuSpeedVal">~42 Tokens/sec</span>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="gpu-workspace">
+      <!-- Left Config / Model Picker -->
+      <aside class="model-picker-card">
+        <h3>Edge Model Catalog</h3>
+        <p class="picker-sub">Select a neural network to run directly inside your browser GPU:</p>
+
+        <div class="model-list">
+          <div class="model-card active" data-model="qwen-0.5b">
+            <div class="model-name">Qwen 2.5 0.5B Instruct</div>
+            <div class="model-specs">Size: ~350MB · RAM: 1.2GB · FP16</div>
+            <span class="badge-rec">Recommended Fast</span>
+          </div>
+
+          <div class="model-card" data-model="llama-1b">
+            <div class="model-name">Llama 3.2 1B Instruct</div>
+            <div class="model-specs">Size: ~780MB · RAM: 2.1GB · FP16</div>
+            <span class="badge-cap">High Reasoning</span>
+          </div>
+
+          <div class="model-card" data-model="smollm-360m">
+            <div class="model-name">SmolLM 360M Ultra-Light</div>
+            <div class="model-specs">Size: ~190MB · RAM: 600MB · INT4</div>
+            <span class="badge-lite">Instant Load</span>
+          </div>
+
+          <div class="model-card" data-model="deepseek-r1-1.5b">
+            <div class="model-name">DeepSeek R1 Distill 1.5B</div>
+            <div class="model-specs">Size: ~1.1GB · RAM: 2.8GB · FP16</div>
+            <span class="badge-r1">Chain-of-Thought</span>
+          </div>
+        </div>
+
+        <button class="btn-load-model" id="btnLoadModel">
+          <span>⚡</span> Load Model into GPU
+        </button>
+      </aside>
+
+      <!-- Right Interactive Chat / Playground -->
+      <section class="gpu-chat-panel">
+        <div class="chat-header">
+          <div class="chat-title-group">
+            <h3 id="currentModelTitle">Qwen 2.5 0.5B Instruct</h3>
+            <span class="load-badge" id="modelLoadStatus">Ready to Run</span>
+          </div>
+          
+          <div style="display:inline-flex;gap:6px;margin-left:auto;align-items:center;">
+            <button id="btnBenchmarkSpeed" style="padding:4px 10px;font-size:11px;background:rgba(234,179,8,0.2);border:1px solid rgba(234,179,8,0.5);color:#facc15;border-radius:6px;cursor:pointer;">⚡ Benchmark Speed</button>
+            <button id="btnSendToAssistant" style="padding:4px 10px;font-size:11px;background:rgba(168,85,247,0.2);border:1px solid rgba(168,85,247,0.5);color:#c084fc;border-radius:6px;cursor:pointer;">🤖 Export to Assistant</button>
+          </div>
+
+          <button class="btn-clear" id="btnClearChat">Clear Chat</button>
+        </div>
+
+        <!-- Chat Stream -->
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg system">
+            <span>⚡ Edge AI Engine ready. Your prompts and outputs never leave your computer. 100% private, client-side inference.</span>
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="chat-input-row">
+          <textarea id="edgePromptInput" placeholder="Ask anything to your local WebGPU model (e.g. 'Write a high-performance C++ thread pool with work stealing')..."></textarea>
+          <button class="btn-send-edge" id="btnSendEdge">
+            <span>🚀</span> Send to GPU
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js?v=20260826_V600"></script>
+  <script src="/omni-palette.js?v=20260826_V600"></script>
+  <script src="./universal-ecosystem-hud.js"></script>
+</body>
+</html>

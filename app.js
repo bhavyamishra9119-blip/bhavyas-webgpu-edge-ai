@@ -1,20 +1,98 @@
 /**
  * ══════════════════════════════════════════════════════════════════
  * APPLICATION: Bhavya's WebGPU Edge AI (app.js)
- * SUBSYSTEM: Local In-Browser GPU Inference & WASM Fallback Engine
- * 
- * CORE CAPABILITIES:
- * 1. Native WebGPU 1.0 Pipeline: Queries device GPU adapters (FP16 shaders)
- *    to execute quantized LLMs (e.g. Qwen 2.5 0.5B, SmolLM 135M, DeepSeek-R1-Distill)
- *    locally inside the browser tab with 100% offline privacy.
- * 2. Multi-Threaded WASM SIMD Fallback: Gracefully downgrades to CPU vector
- *    instructions when client hardware lacks compatible WebGPU drivers.
- * 3. Real-Time Hardware Telemetry: Benchmarks active token velocity
- *    (tokens/sec), VRAM utilization, and adapter architecture.
- * 4. Zero-Server Privacy: User prompts and model outputs never transit
- *    external networks or API servers.
+ * ARCHITECTURE: Bhavya's Multi-Agent Ecosystem Standard
+ *
+ * 📋 MASTER TABLE OF CONTENTS:
+ * 📍 [SECTION 1] - DOM ELEMENT BINDINGS & WEBGPU HARDWARE STATE
+ *    👉 WebGPU canvas, adapter status, VRAM indicator, and model dropdown
+ *
+ * 📍 [SECTION 2] - WEBGPU DEVICE INITIALIZATION & COMPATIBILITY CHECK
+ *    👉 Navigator.gpu requestAdapter, device limits check, shader compiler
+ *
+ * 📍 [SECTION 3] - IN-BROWSER ONNX / TRANSFORMERS.JS LOCAL RUNTIME
+ *    👉 Loads quantized LLMs (SmolLM, Gemma 2B, Whisper) directly in browser
+ *
+ * 📍 [SECTION 4] - LOCAL EDGE TOKENIZER & STREAMING INFERENCE
+ *    👉 Zero-server edge token generation, KV cache manager, and latency meter
+ *
+ * 📍 [SECTION 5] - BENCHMARKING & HARDWARE PERFORMANCE METRICS
+ *    👉 Tokens/sec benchmark calculator, memory usage graph, and export logs
+ *
+ * 📍 [SECTION 6] - UI EVENT LISTENERS, SHORTCUTS & LOCAL PROMPT RUNNER
+ *    👉 Ctrl+Enter generate, Esc abort worker, draft auto-save, and reset controls
+ *
  * ══════════════════════════════════════════════════════════════════
  */
+
+
+// ══════════════════════════════════════════════════════════════════
+// UNIVERSAL ECOSYSTEM KEY BRIDGE (Pillar 1: Single Source of Truth)
+// Resolves API keys across all 24 apps seamlessly from localStorage
+// ══════════════════════════════════════════════════════════════════
+function getGlobalApiKey(provider) {
+  if (!provider) return '';
+  const p = provider.toLowerCase().trim();
+  const direct = localStorage.getItem('bhavya_global_' + p + '_key');
+  if (direct) return direct;
+  if (p === 'gemini' || p === 'google') {
+    return localStorage.getItem('bhavya_ai_gemini_key') || localStorage.getItem('bhavya_gemini_key') || localStorage.getItem('tutor_gemini_key') || '';
+  }
+  if (p === 'groq') {
+    return localStorage.getItem('bhavya_ai_groq_key') || localStorage.getItem('bhavya_groq_key') || localStorage.getItem('tutor_groq_key') || '';
+  }
+  if (p === 'openrouter') {
+    return localStorage.getItem('bhavya_ai_openrouter_key') || localStorage.getItem('bhavya_openrouter_key') || localStorage.getItem('tutor_openrouter_key') || '';
+  }
+  if (p === 'openai') {
+    return localStorage.getItem('bhavya_ai_openai_key') || localStorage.getItem('bhavya_openai_key') || localStorage.getItem('tutor_openai_key') || '';
+  }
+  if (p === 'anthropic') {
+    return localStorage.getItem('bhavya_ai_anthropic_key') || localStorage.getItem('tutor_anthropic_key') || '';
+  }
+  return localStorage.getItem('tutor_' + p + '_key') || '';
+}
+
+
+// ══════════════════════════════════════════════════════════════════
+// UNIVERSAL PRODUCTIVITY SHORTCUTS & SESSION PRESERVATION
+// Features: Ctrl+Enter (Execute), Esc (Stop/Dismiss), Draft Auto-Save
+// ══════════════════════════════════════════════════════════════════
+(function initEcosystemProductivity() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('DOMContentLoaded', () => {
+    // 1. Auto-Draft Restore & Persistence
+    const draftKey = 'bhavya_draft_webgpu_edge_ai';
+    const inputEl = document.getElementById('edgePromptInput') || document.querySelector('textarea, input[type="text"]');
+    if (inputEl) {
+      const savedDraft = localStorage.getItem(draftKey);
+      if (savedDraft && !inputEl.value) {
+        inputEl.value = savedDraft;
+      }
+      inputEl.addEventListener('input', () => {
+        localStorage.setItem(draftKey, inputEl.value);
+      });
+    }
+
+    // 2. Universal Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      // Ctrl+Enter or Cmd+Enter to execute primary action
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const btn = document.getElementById('btnRunEdgeInference') || document.querySelector('.btn-primary, button[type="submit"]');
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          btn.click();
+        }
+      }
+      // Escape to close active modals
+      if (e.key === 'Escape') {
+        const closeBtn = document.querySelector('.modal.active .close, .modal-close, [data-dismiss="modal"]');
+        if (closeBtn) closeBtn.click();
+      }
+    });
+  });
+})();
+
 
 document.addEventListener('DOMContentLoaded', async () => {
   // DOM Elements
